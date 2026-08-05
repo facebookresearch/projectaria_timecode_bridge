@@ -1,0 +1,17 @@
+# CMake / build outputs
+build/
+build_*/
+*.elf
+*.map
+*.bin
+*.hex
+*.o
+*.a
+*.lst
+
+# IDE / OS cruft
+.DS_Store
+.vscode/
+.idea/
+.cache/
+compile_commands.json

@@ -1,0 +1,58 @@
+name: Build firmware
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: arm-none-eabi-gcc + cmake
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout (with submodules)
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Verify x-cube-subg2 SDK is pinned at v5.0.0
+        run: |
+          if [ ! -f external/x-cube-subg2/README.md ]; then
+            echo "::error::external/x-cube-subg2 is empty — submodule init failed"
+            exit 1
+          fi
+          expected="v5.0.0"
+          actual=$(cd external/x-cube-subg2 && git describe --tags --exact-match HEAD 2>/dev/null || echo "<not-a-tag>")
+          echo "SDK tag: $actual"
+          if [ "$actual" != "$expected" ]; then
+            echo "::error::x-cube-subg2 submodule is at '$actual', expected '$expected'. Update the submodule gitlink or bump the expected tag in this workflow."
+            exit 1
+          fi
+
+      - name: Install arm-none-eabi-gcc
+        uses: carlosperate/arm-none-eabi-gcc-action@v1
+        with:
+          release: '13.2.Rel1'
+
+      - name: Install CMake
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends cmake make
+
+      - name: Configure
+        run: cmake -DCMAKE_TOOLCHAIN_FILE=cubeide-gcc.cmake -S . -B build -G "Unix Makefiles" -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build
+        run: make -C build -j
+
+      - name: Show size
+        run: arm-none-eabi-size build/timecode_bridge.elf
+
+      - name: Upload ELF
+        uses: actions/upload-artifact@v4
+        with:
+          name: timecode_bridge-elf
+          path: |
+            build/timecode_bridge.elf
+            build/test.map
+          if-no-files-found: error

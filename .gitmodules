@@ -1,0 +1,6 @@
+# Pinned to upstream tag v5.0.0 via the submodule gitlink in the parent tree.
+# GitHub Actions CI (.github/workflows/build.yml) verifies the checkout is at
+# exactly v5.0.0 and fails the build otherwise.
+[submodule "external/x-cube-subg2"]
+	path = external/x-cube-subg2
+	url = https://github.com/STMicroelectronics/x-cube-subg2.git
