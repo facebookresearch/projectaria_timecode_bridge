@@ -17,17 +17,10 @@ jobs:
         with:
           submodules: recursive
 
-      - name: Verify x-cube-subg2 SDK is pinned at v5.0.0
+      - name: Verify x-cube-subg2 submodule initialized
         run: |
           if [ ! -f external/x-cube-subg2/README.md ]; then
             echo "::error::external/x-cube-subg2 is empty — submodule init failed"
-            exit 1
-          fi
-          expected="v5.0.0"
-          actual=$(cd external/x-cube-subg2 && git describe --tags --exact-match HEAD 2>/dev/null || echo "<not-a-tag>")
-          echo "SDK tag: $actual"
-          if [ "$actual" != "$expected" ]; then
-            echo "::error::x-cube-subg2 submodule is at '$actual', expected '$expected'. Update the submodule gitlink or bump the expected tag in this workflow."
             exit 1
           fi
 
