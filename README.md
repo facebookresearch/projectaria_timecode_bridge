@@ -48,12 +48,12 @@ cmake -DCMAKE_TOOLCHAIN_FILE=cubeide-gcc.cmake -S . -B build -G "Unix Makefiles"
 make -C build -j
 ```
 
-The output ELF is `build/timecode_bridge.elf`. The post-build step prints `text`, `data`, and `bss` sizes; a clean build produces roughly:
+The output ELF is `build/timecode_bridge.elf`. The post-build step prints `text`, `data`, and `bss` sizes. The exact numbers shift by a few hundred bytes across toolchain releases — `text` moves, `data` and `bss` do not. Two reference builds of the same source:
 
-```
-   text   data    bss    dec    hex  filename
-  36532    204   5808  42544   a630  build/timecode_bridge.elf
-```
+| Build | text | data | bss | dec | hex |
+| - | - | - | - | - | - |
+| GitHub Actions CI — `arm-none-eabi-gcc` 13.2.Rel1, ubuntu-latest | 41588 | 204 | 5992 | 47784 | `baa8` |
+| Local — `arm-none-eabi-gcc` 15.2.Rel1, macOS arm64 | 41304 | 204 | 5992 | 47500 | `b98c` |
 
 To use a checkout of the SDK from elsewhere, pass `-DSUBG2_ROOT=<path>` at configure time; the CMake will prefer that over the submodule.
 
