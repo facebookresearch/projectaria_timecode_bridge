@@ -17,9 +17,8 @@
 #include <stdio.h>
 #include <string.h>
 
-/* GCC build of the sample binds __io_putchar to stm32l0xx_nucleo.c's
- * `int(int)` definition, and __io_getcharNonBlocking to
- * SDK_EVAL_COM_DMA.c's `uint8_t(uint8_t*)` definition. The sample's
+/* Both console I/O functions come from syscalls_meta.c: __io_putchar as
+ * `int(int)` and __io_getcharNonBlocking as `uint8_t(uint8_t*)`. The sample's
  * SDK_EVAL_Com.h declares a different signature for __io_putchar
  * (void(char)) — including that header here causes a conflict — so we
  * skip it and forward-declare locally. */

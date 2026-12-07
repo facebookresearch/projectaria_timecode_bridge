@@ -8,7 +8,7 @@
 # CMake Project" feature (see ST document UM3088). Meta additions include
 # the SUBG2_ROOT submodule/fbsource fallback, the PROJECT_SOURCES / DEFINES /
 # INCLUDES lists, and the set_source_files_properties overrides that rename
-# vendor _write and __io_putchar out of the way.
+# vendor _write, __io_putchar and __io_getcharNonBlocking out of the way.
 
 #############################################################################################################################
 # file:  CMakeLists.txt
@@ -199,9 +199,14 @@ if (${PROJECT_TYPE} MATCHES ${PROJECT_TYPE_EXECUTABLE})
   # (src/syscalls_meta.c -> __io_putchar) is the sole definition — the same
   # reliable path the CLI echo already uses. The SDK file is still compiled for
   # its RX / getchar / init helpers.
+  #
+  # Its __io_getcharNonBlocking is renamed too: src/syscalls_meta.c wraps it to
+  # restart the RX DMA, which the HAL aborts on any UART receive error, before
+  # reading.
   set_source_files_properties(
       ${SUBG2_ROOT}/Projects/NUCLEO-L053R8/Examples/S2915A1_CLI/Src/SDK_EVAL_COM_DMA.c
-      PROPERTIES COMPILE_DEFINITIONS "_write=_sdk_dma_write_unused")
+      PROPERTIES COMPILE_DEFINITIONS
+      "_write=_sdk_dma_write_unused;__io_getcharNonBlocking=__io_getcharNonBlocking_sdk")
 
   # stm32l0xx_nucleo.c defines __io_putchar() as a HAL_UART_Transmit call whose
   # per-call handle state (gState/Lock/1s timeout) is fragile on a USART shared
