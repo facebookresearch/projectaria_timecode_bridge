@@ -91,6 +91,7 @@ set (PROJECT_SOURCES
     src/timecode.c
     src/utilities.c
     src/cli.c
+    src/console_rx.c
     src/settings.c
     src/leds.c
     src/oat_compat.c

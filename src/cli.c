@@ -12,6 +12,7 @@
 
 #include "cli.h"
 #include "channels.h"
+#include "console_rx.h"
 
 #include <stdint.h>
 #include <stdio.h>
@@ -485,8 +486,21 @@ void cli_init(void)
 
 void cli_poll(void)
 {
-    static unsigned char last_eol = 0;
+    static unsigned char last_eol            = 0;
+    static int           rx_restart_reported = 0;
     unsigned char        c;
+
+    if (console_rx_recover()) {
+        /* Bytes received before the error may be partial or corrupted. */
+        line_len = 0;
+        last_eol = 0;
+        /* Report only the first restart: the console output is blocking. */
+        if (!rx_restart_reported) {
+            rx_restart_reported = 1;
+            printf("\r\nconsole: input restarted after a UART receive error\r\n");
+            cli_prompt();
+        }
+    }
     while (__io_getcharNonBlocking(&c)) {
         if (c == '\r' || c == '\n') {
             /* Collapse a CR/LF (or LF/CR) pair into a single line submit. */

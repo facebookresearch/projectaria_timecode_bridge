@@ -28,7 +28,9 @@ static uint8_t                current_badd[4] = {0u, 7u, 237u, 44u};
 static int                    debug_on;
 static int                    tx_led_on;
 static int                    ltc_led_on;
-static int32_t                offset_us;
+static int                    sniffer_on;
+static int32_t                air_delay_us;
+static int                    rx_restarted;
 
 static void reset_output(void)
 {
@@ -114,14 +116,25 @@ int app_set_ltc_led(int on)
     return 1;
 }
 
-int32_t app_get_offset_us(void)
+int app_get_sniffer(void)
 {
-    return offset_us;
+    return sniffer_on;
 }
 
-void app_set_offset_us(int32_t new_offset_us)
+void app_set_sniffer(int on)
 {
-    offset_us = new_offset_us;
+    sniffer_on = on ? 1 : 0;
+}
+
+int32_t app_get_air_delay_us(void)
+{
+    return air_delay_us;
+}
+
+int app_set_air_delay_us(int32_t new_air_delay_us)
+{
+    air_delay_us = new_air_delay_us;
+    return 1;
 }
 
 unsigned char __io_getcharNonBlocking(unsigned char *data)
@@ -130,9 +143,14 @@ unsigned char __io_getcharNonBlocking(unsigned char *data)
     return 0u;
 }
 
-void __io_putchar(char c)
+int __io_putchar(int ch)
 {
-    (void)c;
+    return ch;
+}
+
+int console_rx_recover(void)
+{
+    return rx_restarted;
 }
 
 static void reset_channel_test_state(void)
@@ -228,12 +246,53 @@ static void queued_channel_reports_idle_retune_failure_without_changing_channel(
     assert(strstr(output, "error: radio retune failed for channel 12\r\n") != NULL);
 }
 
+static void set_pending_line(const char *text)
+{
+    line_len = (uint16_t)strlen(text);
+    memcpy(line, text, line_len);
+}
+
+static void poll_keeps_partial_line_while_rx_runs(void)
+{
+    reset_output();
+    set_pending_line("sni");
+    rx_restarted = 0;
+
+    cli_poll();
+
+    assert(line_len == 3u);
+    assert(output_len == 0u);
+}
+
+static void poll_drops_partial_line_and_reports_once_after_rx_restart(void)
+{
+    reset_output();
+    set_pending_line("x\x01sn");
+    rx_restarted = 1;
+
+    cli_poll();
+
+    assert(line_len == 0u);
+    assert(strstr(output, "console: input restarted after a UART receive error\r\n") != NULL);
+
+    reset_output();
+    set_pending_line("bi");
+
+    cli_poll();
+
+    assert(line_len == 0u);
+    assert(strstr(output, "console: input restarted") == NULL);
+    rx_restarted = 0;
+}
+
 int main(void)
 {
     channel_command_reports_invalid_channel();
     channel_command_queues_valid_channel_for_idle_retune();
     queued_channel_applies_on_idle_success();
     queued_channel_reports_idle_retune_failure_without_changing_channel();
+    poll_keeps_partial_line_while_rx_runs();
+    poll_drops_partial_line_and_reports_once_after_rx_restart();
     puts("cli_test: PASS");
     return 0;
 }
